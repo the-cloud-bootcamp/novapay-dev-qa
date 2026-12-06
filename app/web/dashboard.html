@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Dashboard · Bean &amp; Bloom · NovaPay</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400..700&display=swap">
+<link rel="stylesheet" href="/assets/app.css">
+<script src="/config.js"></script>
+<script src="/assets/app.js"></script>
+</head>
+<body>
+<main>
+  <div class="wrap">
+    <div class="page-head">
+      <div>
+        <div class="eyebrow">Bean &amp; Bloom Coffee</div>
+        <h1>Dashboard</h1>
+        <p>Today's money at a glance, then every payment, newest first.</p>
+      </div>
+      <div class="updated"><span class="dot" id="live-dot"></span><span id="updated">Loading…</span></div>
+    </div>
+    <div id="dash">
+      <div class="grid kpis">
+        <div class="card kpi"><div class="skel" style="width:50%"></div><div class="skel" style="height:26px;margin-top:12px;width:70%"></div></div>
+        <div class="card kpi"><div class="skel" style="width:50%"></div><div class="skel" style="height:26px;margin-top:12px;width:70%"></div></div>
+        <div class="card kpi"><div class="skel" style="width:50%"></div><div class="skel" style="height:26px;margin-top:12px;width:70%"></div></div>
+        <div class="card kpi"><div class="skel" style="width:50%"></div><div class="skel" style="height:26px;margin-top:12px;width:70%"></div></div>
+      </div>
+    </div>
+    <div class="grid dash-grid" id="mid" hidden>
+      <div class="card">
+        <div class="card-head"><div><h2>Sales, last 7 days</h2><p>Austin time. Today is the dark bar.</p></div><span class="money muted" id="week-total"></span></div>
+        <div class="chart" id="chart"></div>
+      </div>
+      <div class="card card-pad payout-card">
+        <h2>Next payout</h2>
+        <p class="muted" style="margin-top:4px">Sent to Chase ****6789 by the payouts server.</p>
+        <div class="big" id="np-amount" style="margin-top:18px">$0.00</div>
+        <p class="muted" id="np-when"></p>
+        <a class="btn" style="margin-top:18px" href="/payouts">See past payouts</a>
+      </div>
+    </div>
+    <div class="card" style="margin-top:16px">
+      <div class="card-head"><div><h2>Payments</h2><p>Who paid: a customer, the traffic robot, or seed data from setup.</p></div><span class="muted" id="pay-count"></span></div>
+      <div id="payments"></div>
+    </div>
+  </div>
+</main>
+<script>
+  NP.shell('dashboard');
+  (function () {
+    var $ = NP.$, f = NP.formatMoney, seen = null;
+    $('#payments').innerHTML = NP.loadingRows(6);
+
+    function kpis(t, np) {
+      t = t || {};
+      return '<div class="grid kpis">' +
+        k('Sales today', f(t.sales_cents), (t.count || 0) + ' payment' + (t.count === 1 ? '' : 's'), true) +
+        k('Fees', f(t.fees_cents), '2.9% + 30¢ per payment') +
+        k('Refunds', f(t.refunds_cents), 'Given back today') +
+        k('Net', f(t.net_cents), 'Sales minus fees and refunds') + '</div>';
+    }
+    function k(label, value, sub, accent) {
+      return '<div class="card kpi' + (accent ? ' accent' : '') + '"><div class="label">' + label + '</div><div class="value money">' + value + '</div><div class="sub">' + sub + '</div></div>';
+    }
+    function chart(days) {
+      days = days || [];
+      if (!days.length) return NP.emptyHtml('No sales yet', 'The chart fills in after the first payment.');
+      var W = Math.max(300, Math.min(900, (document.getElementById('chart').clientWidth || 672) - 32)), H = 230, padB = 30, padT = 24, max = Math.max.apply(null, days.map(function (d) { return d.sales_cents; }).concat([100]));
+      var bw = W / days.length, s = '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Sales for each of the last 7 days">';
+      [0.25, 0.5, 0.75, 1].forEach(function (g) { var y = padT + (H - padB - padT) * (1 - g); s += '<line class="grid-line" x1="0" x2="' + W + '" y1="' + y + '" y2="' + y + '"/>'; });
+      days.forEach(function (d, i) {
+        var h = Math.max(2, (H - padB - padT) * d.sales_cents / max), x = i * bw + bw * 0.2, y = H - padB - h, w = bw * 0.6;
+        var lbl = new Date(d.date + 'T12:00:00Z').toLocaleDateString('en-US', { weekday: 'short', timeZone: 'UTC' });
+        s += '<g><title>' + d.date + ': ' + f(d.sales_cents) + ' from ' + d.count + ' payments</title>' +
+          '<rect class="bar' + (i === days.length - 1 ? ' today' : '') + '" x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" rx="6"/>' +
+          '<text class="val" x="' + (x + w / 2) + '" y="' + (y - 7) + '" text-anchor="middle">' + f(d.sales_cents).replace(/\.\d\d$/, '') + '</text>' +
+          '<text x="' + (x + w / 2) + '" y="' + (H - 9) + '" text-anchor="middle">' + (i === days.length - 1 ? 'Today' : lbl) + '</text></g>';
+      });
+      return s + '</svg>';
+    }
+    function table(payments) {
+      if (!payments.length) return NP.emptyHtml('No payments yet', 'When someone buys at the checkout, the payment shows up here within 15 seconds.', '☕');
+      return '<div class="table-wrap"><table class="t"><thead><tr><th>Time</th><th>Items</th><th>Source</th><th>Status</th><th class="r">Fee</th><th class="r">Amount</th></tr></thead><tbody>' +
+        payments.map(function (p) {
+          var isNew = seen && !seen[p.id];
+          return '<tr' + (isNew ? ' class="new-row"' : '') + '>' +
+            '<td class="num" style="white-space:nowrap"><a class="rowlink" href="/receipt/' + encodeURIComponent(p.receipt_id || p.id) + '" title="Open receipt">' +
+            NP.esc(NP.fmtDay(p.created_at)) + ', ' + NP.esc(NP.fmtTime(p.created_at)) + '</a></td>' +
+            '<td class="r amount" data-m>' + f(p.amount_cents) + '</td>' +
+            '<td class="items span">' + NP.esc(NP.itemsText(p.items)) + '</td>' +
+            '<td>' + NP.badge(p.source) + '</td>' +
+            '<td class="r"><span class="badge ' + (p.status === 'refunded' ? 'refunded' : 'succeeded') + '">' + NP.esc(p.status) + '</span></td>' +
+            '<td class="r num muted" data-label="Fee">' + f(p.fee_cents) + '</td>' +
+            '<td class="r amount" data-d>' + f(p.amount_cents) + '</td></tr>';
+        }).join('') + '</tbody></table></div>';
+    }
+    function load() {
+      NP.get('/payments?limit=50').then(function (d) {
+        var s = d.summary || {}, payments = d.payments || [];
+        $('#dash').innerHTML = kpis(s.today);
+        $('#mid').hidden = false;
+        $('#chart').innerHTML = chart(s.last_7_days);
+        $('#week-total').textContent = f((s.last_7_days || []).reduce(function (a, x) { return a + (x.sales_cents || 0); }, 0)) + ' this week';
+        var np = s.next_payout || {};
+        $('#np-amount').textContent = f(np.amount_cents);
+        $('#np-when').textContent = np.scheduled_for ? 'Scheduled for ' + np.scheduled_for.replace('America/Chicago', 'Austin time') + ' tonight' : '';
+        $('#payments').innerHTML = table(payments);
+        $('#pay-count').textContent = payments.length ? 'Latest ' + payments.length : '';
+        seen = {}; payments.forEach(function (p) { seen[p.id] = 1; });
+        $('#live-dot').className = 'dot ok';
+        $('#updated').textContent = 'Updated ' + new Date().toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', second: '2-digit' }) + ' · refreshes every 15 s';
+      }, function (err) {
+        $('#live-dot').className = 'dot bad';
+        $('#updated').textContent = 'Last refresh failed';
+        if (!seen) { $('#dash').innerHTML = ''; NP.showError($('#payments'), err, 'the payments', load); }
+      });
+    }
+    load();
+    NP.every(15000, load);
+  })();
+</script>
+</body>
+</html>

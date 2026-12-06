@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>NovaPay · Payments for small businesses</title>
+<meta name="description" content="NovaPay runs payments for Bean & Bloom Coffee in Austin: checkout, payouts, refunds and the ledger.">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400..700&display=swap">
+<link rel="stylesheet" href="/assets/app.css">
+<script src="/config.js"></script>
+<script src="/assets/app.js"></script>
+<script src="/assets/qrcode.js"></script>
+</head>
+<body>
+<main>
+  <div class="wrap">
+    <section class="hero">
+      <div class="card hero-main">
+        <div class="eyebrow">NovaPay · Austin, Texas</div>
+        <h1>Payments for small businesses, <em>down to the cent.</em></h1>
+        <p class="lead">NovaPay takes card payments for local shops, sends them their money every evening, and handles refunds. Our first merchant is Bean &amp; Bloom Coffee, right here in Austin.</p>
+        <p class="motto">"If the ledger is wrong, nothing else matters."</p>
+        <div class="actions">
+          <a class="btn btn-primary btn-lg" href="/checkout">Buy a coffee</a>
+          <a class="btn btn-lg" href="/status">See system status</a>
+        </div>
+      </div>
+      <div class="card qr-card">
+        <h2>Pay from your phone</h2>
+        <p class="muted">Point your camera here to open Bean &amp; Bloom's checkout and buy a coffee with the test card.</p>
+        <div class="qr-box" id="qr" role="img" aria-label="QR code that opens the checkout page"></div>
+        <a class="url" id="qr-url" href="/pay"></a>
+      </div>
+    </section>
+
+    <section class="grid links" aria-label="Pages">
+      <a class="card link-card" href="/checkout">
+        <span class="ic" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="3"/><path d="M2 10h20M6 15h4"/></svg></span>
+        <h3>Checkout</h3><p>Bean &amp; Bloom's menu. Pay with the test card, get a receipt.</p><span class="path">/checkout</span>
+      </a>
+      <a class="card link-card" href="/dashboard">
+        <span class="ic" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg></span>
+        <h3>Dashboard</h3><p>The merchant view: sales today, fees, refunds, next payout, every payment.</p><span class="path">/dashboard</span>
+      </a>
+      <a class="card link-card" href="/refunds">
+        <span class="ic" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg></span>
+        <h3>Refunds</h3><p>Give a customer their money back. Full refunds only for now.</p><span class="path">/refunds</span>
+      </a>
+      <a class="card link-card" href="/payouts">
+        <span class="ic" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10l9-6 9 6M5 10v8M19 10v8M9 10v8M15 10v8M3 21h18"/></svg></span>
+        <h3>Payouts</h3><p>The money sent to Bean &amp; Bloom's bank every evening at 18:00.</p><span class="path">/payouts</span>
+      </a>
+      <a class="card link-card" href="/status">
+        <span class="ic" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12h-4l-3 8-6-16-3 8H2"/></svg></span>
+        <h3>Status</h3><p>One row per area, green, amber or red. Every problem shows up here first.</p><span class="path">/status</span>
+      </a>
+      <div class="card link-card" style="cursor:default">
+        <span class="ic" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l2.4 5.6L20 10l-5.6 2.4L12 18l-2.4-5.6L4 10l5.6-2.4z"/></svg></span>
+        <h3>How it works</h3><p>A modern serverless app, plus one old payouts server from the early days that nobody migrated.</p><span class="path" id="api-line">API: /api</span>
+      </div>
+    </section>
+  </div>
+</main>
+<script>
+  NP.shell('home');
+  (function () {
+    var url = location.origin + '/pay';
+    var a = document.getElementById('qr-url');
+    a.textContent = url.replace(/^https?:\/\//, ''); a.href = '/pay';
+    document.getElementById('api-line').textContent = NP.cfg.demo ? 'Data: read-only demo' : 'API: ' + NP.cfg.apiBase;
+    try {
+      var qr = qrcode(0, 'M'); qr.addData(url); qr.make();
+      var n = qr.getModuleCount(), q = 2, size = n + q * 2, d = '';
+      for (var r = 0; r < n; r++) for (var c = 0; c < n; c++) if (qr.isDark(r, c)) d += 'M' + (c + q) + ' ' + (r + q) + 'h1v1h-1z';
+      document.getElementById('qr').innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + size + ' ' + size +
+        '" shape-rendering="crispEdges"><rect width="100%" height="100%" fill="#fff"/><path d="' + d + '" fill="#0e1020"/></svg>';
+    } catch (e) {
+      document.getElementById('qr').innerHTML = '<div class="state"><p>The QR code could not be drawn. Open ' + NP.esc(url) + ' on your phone instead.</p></div>';
+    }
+  })();
+</script>
+</body>
+</html>

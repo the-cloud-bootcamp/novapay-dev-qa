@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Status · NovaPay</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400..700&display=swap">
+<link rel="stylesheet" href="/assets/app.css">
+<script src="/config.js"></script>
+<script src="/assets/app.js"></script>
+</head>
+<body>
+<main>
+  <div class="wrap">
+    <div class="page-head">
+      <div>
+        <div class="eyebrow">NovaPay</div>
+        <h1>System status</h1>
+        <p>One row per area. Each colour comes from a real check that runs every 5 minutes: green is fine, amber needs attention, red is a problem now, grey is not built yet.</p>
+      </div>
+      <div class="updated"><span class="dot" id="live-dot"></span><span id="updated">Loading…</span></div>
+    </div>
+    <div id="banner"></div>
+    <div class="card" id="rows"></div>
+  </div>
+</main>
+<script>
+  NP.shell('status');
+  (function () {
+    var $ = NP.$;
+    var WORD = { green: 'OK', amber: 'Needs attention', red: 'Problem', grey: 'Not built yet' };
+    var HEAD = {
+      red: ['Something is wrong right now', 'At least one area has a problem that is costing money or putting data at risk.'],
+      amber: ['Working, with warnings', 'Everything runs, but some areas need attention soon.'],
+      green: ['All systems working', 'Every check passed.'],
+      grey: ['No checks yet', 'The status checks have not reported.']
+    };
+    var ORDER = ['Checkout', 'Payouts', 'Data', 'Legacy server', 'Security', 'Cost', 'Agents'];
+    $('#rows').innerHTML = NP.loadingRows(7);
+    function st(s) { return WORD[s] ? s : 'grey'; }
+    function render(d) {
+      var rows = (d.rows || []).slice().sort(function (a, b) {
+        var ia = ORDER.indexOf(a.area), ib = ORDER.indexOf(b.area);
+        return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib);
+      });
+      var overall = st(d.overall), counts = { red: 0, amber: 0, green: 0, grey: 0 };
+      rows.forEach(function (r) { counts[st(r.state)]++; });
+      $('#banner').innerHTML = '<div class="banner ' + overall + '" role="status"><span class="big-dot" aria-hidden="true"></span><div><h2>' + HEAD[overall][0] +
+        '</h2><p>' + HEAD[overall][1] + '</p></div><div class="counts">' +
+        ['red', 'amber', 'green', 'grey'].filter(function (k) { return counts[k]; }).map(function (k) {
+          return '<span class="pill ' + k + '">' + counts[k] + ' ' + WORD[k].toLowerCase() + '</span>';
+        }).join('') + '</div></div>';
+      if (!rows.length) { $('#rows').innerHTML = NP.emptyHtml('No status rows yet', 'The status checks run every 5 minutes. Come back in a moment.'); return; }
+      $('#rows').innerHTML = rows.map(function (r) {
+        var s = st(r.state);
+        return '<div class="srow ' + s + '"><div class="area"><h3>' + NP.esc(r.area) + '</h3><span class="pill ' + s + '">' + WORD[s] + '</span></div>' +
+          '<div><div class="summary">' + NP.esc(r.summary) + '</div>' +
+          ((r.details && r.details.length) ? '<ul>' + r.details.map(function (x) { return '<li>' + NP.esc(x) + '</li>'; }).join('') + '</ul>' : '') +
+          ((r.tracks && r.tracks.length) ? '<div class="tracks" style="margin-top:10px">Track' + (r.tracks.length > 1 ? 's ' : ' ') + r.tracks.join(', ') + '</div>' : '') +
+          '</div></div>';
+      }).join('');
+      $('#live-dot').className = 'dot ok';
+      $('#updated').textContent = 'Checked ' + NP.fmtTime(d.updated_at) + ' CT (' + NP.ago(d.updated_at) + ') · page refreshes every 30 s';
+    }
+    function load() {
+      NP.get('/status').then(render, function (err) {
+        $('#live-dot').className = 'dot bad';
+        $('#updated').textContent = 'Last refresh failed';
+        $('#banner').innerHTML = '<div class="banner grey"><span class="big-dot" aria-hidden="true"></span><div><h2>Status unknown</h2><p>We could not read the status checks, so we cannot say if NovaPay is healthy.</p></div></div>';
+        NP.showError($('#rows'), err, 'the status checks', load);
+      });
+    }
+    load();
+    NP.every(30000, load);
+  })();
+</script>
+</body>
+</html>

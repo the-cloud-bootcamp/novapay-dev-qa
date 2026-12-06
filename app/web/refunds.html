@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Refunds · Bean &amp; Bloom · NovaPay</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400..700&display=swap">
+<link rel="stylesheet" href="/assets/app.css">
+<script src="/config.js"></script>
+<script src="/assets/app.js"></script>
+</head>
+<body>
+<main>
+  <div class="wrap">
+    <div class="page-head">
+      <div>
+        <div class="eyebrow">Bean &amp; Bloom Coffee</div>
+        <h1>Refunds</h1>
+        <p>Give a customer their money back. For now NovaPay only does full refunds: the whole payment goes back to the card.</p>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-head"><div><h2>Recent payments</h2><p>Pick the payment to refund.</p></div></div>
+      <div id="payments"></div>
+    </div>
+    <div class="card" style="margin-top:16px">
+      <div class="card-head"><div><h2>Refunds given</h2><p>Newest first.</p></div><span class="muted money" id="ref-total"></span></div>
+      <div id="refunds"></div>
+    </div>
+  </div>
+</main>
+<script>
+  NP.shell('refunds');
+  (function () {
+    var $ = NP.$, f = NP.formatMoney, byId = {};
+    $('#payments').innerHTML = NP.loadingRows(5);
+    $('#refunds').innerHTML = NP.loadingRows(3);
+
+    function payRows(list) {
+      if (!list.length) return NP.emptyHtml('No payments to refund', 'Payments appear here after someone buys at the checkout.', '☕');
+      return '<div class="table-wrap"><table class="t"><thead><tr><th>Time</th><th>Items</th><th>Status</th><th class="r">Amount</th><th class="r"><span class="sr-only">Action</span></th></tr></thead><tbody>' +
+        list.map(function (p) {
+          var done = p.status === 'refunded';
+          return '<tr><td class="num" style="white-space:nowrap">' + NP.esc(NP.fmtDay(p.created_at)) + ', ' + NP.esc(NP.fmtTime(p.created_at)) + '</td>' +
+            '<td class="r amount" data-m>' + f(p.amount_cents) + '</td>' +
+            '<td class="items span">' + NP.esc(NP.itemsText(p.items)) + '</td>' +
+            '<td><span class="badge ' + (done ? 'refunded' : 'succeeded') + '">' + NP.esc(p.status) + '</span></td>' +
+            '<td class="r amount" data-d>' + f(p.amount_cents) + '</td>' +
+            '<td class="r">' + (done ? '<span class="muted" style="font-size:13px">Refunded</span>'
+              : '<button class="btn btn-sm btn-danger" type="button" data-refund="' + NP.esc(p.id) + '">Refund ' + f(p.amount_cents) + '</button>') + '</td></tr>';
+        }).join('') + '</tbody></table></div>';
+    }
+    function refRows(list) {
+      if (!list.length) return NP.emptyHtml('No refunds yet', 'When you refund a payment, it is listed here.');
+      return '<div class="table-wrap"><table class="t"><thead><tr><th>Time</th><th>Refund</th><th>Payment</th><th>Reason</th><th class="r">Amount</th></tr></thead><tbody>' +
+        list.map(function (r) {
+          var p = byId[r.payment_id];
+          return '<tr><td class="num" style="white-space:nowrap">' + NP.esc(NP.fmtDay(r.created_at)) + ', ' + NP.esc(NP.fmtTime(r.created_at)) + '</td>' +
+            '<td class="r amount" data-m>' + f(r.amount_cents) + '</td>' +
+            '<td class="mono span">' + NP.esc(r.id) + '</td>' +
+            '<td class="span"><span class="mono">' + NP.esc(r.payment_id) + '</span>' + (p ? '<div class="muted" style="font-size:13px">' + NP.esc(NP.itemsText(p.items)) + '</div>' : '') + '</td>' +
+            '<td class="muted span">' + NP.esc(String(r.reason || '').replace(/_/g, ' ')) + '</td>' +
+            '<td class="r amount" data-d>' + f(r.amount_cents) + '</td></tr>';
+        }).join('') + '</tbody></table></div>';
+    }
+    function load() {
+      NP.get('/payments?limit=50').then(function (d) {
+        var list = d.payments || []; byId = {};
+        list.forEach(function (p) { byId[p.id] = p; });
+        $('#payments').innerHTML = payRows(list);
+        return NP.get('/refunds').then(function (r) {
+          var refs = r.refunds || [];
+          $('#refunds').innerHTML = refRows(refs);
+          $('#ref-total').textContent = refs.length ? f(refs.reduce(function (s, x) { return s + (x.amount_cents || 0); }, 0)) + ' in total' : '';
+        }, function (err) { NP.showError($('#refunds'), err, 'the refunds', load); });
+      }, function (err) { NP.showError($('#payments'), err, 'the payments', load); $('#refunds').innerHTML = ''; });
+    }
+    $('#payments').addEventListener('click', function (e) {
+      var b = e.target.closest('[data-refund]'); if (!b) return;
+      var p = byId[b.getAttribute('data-refund')];
+      if (!p || !confirm('Refund ' + f(p.amount_cents) + ' to the card ending ' + p.card_last4 + '?\n\n' + NP.itemsText(p.items))) return;
+      b.disabled = true; b.textContent = 'Refunding…';
+      NP.post('/refunds', { payment_id: p.id }).then(function (r) {
+        NP.toast('Refunded ' + f(r.refund && r.refund.amount_cents) + '. The money goes back to the card.');
+        load();
+      }, function (err) {
+        if (err.status === 409) { NP.toast('That payment was already refunded.', true); load(); return; }
+        b.disabled = false; b.textContent = 'Refund ' + f(p.amount_cents);
+        NP.toast('The refund did not go through' + (err.status ? ' (API answered ' + err.status + ')' : '') + '. Nothing changed.', true);
+      });
+    });
+    load();
+  })();
+</script>
+</body>
+</html>
