@@ -89,18 +89,21 @@ You give them the job, they do the work in front of you, and you make the calls.
 
 1. **Your repo, your agents, the agent's memory.** Clone the repo, read the agent files, let the agent write
    `CLAUDE.md` (how to run, how to test, how to deploy, the money rule).
-2. **Run the app in HQ.** `novapay dev` starts a local copy of NovaPay with an in-memory database on port 8080. Open
-   it in HQ Preview. Run the tests: `python3 -m pytest app/tests`.
-3. **Reproduce the bug.** On the live app (the address from `novapay status`) buy an Oat Milk Latte ($4.85), a
-   Blueberry Muffin ($3.55) and a Chocolate Chip Cookie ($2.19) with the test card `4242 4242 4242 4242`. Look at the
-   receipt, then at the dashboard.
+2. **Run the app in HQ.** From the repo folder, `cd ~/novapay-dev-qa && novapay dev` starts a local copy of NovaPay
+   with an in-memory database on port 8080 (it starts empty every time). Open it in HQ Preview. Run the tests:
+   `python3 -m pytest app/tests` (5 tests, all green). If it says "No module named pytest", the agent installs it
+   once with `pip install --user pytest` (or `uv pip install pytest`).
+3. **Reproduce the bug in HQ Preview.** In the local copy, buy an Oat Milk Latte ($4.85), a Blueberry Muffin ($3.55)
+   and a Chocolate Chip Cookie ($2.19) with the test card `4242 4242 4242 4242`. Look at the receipt ($10.59), then
+   at the dashboard ($10.58). Nothing in AWS is touched while you explore.
 4. **A test that fails.** Ask `qa-engineer` to write a test with that exact cart that expects 1059 cents. Watch it
    fail (red). That failing test is the bug, proven.
 5. **Find and fix.** Ask `backend-developer` to find where the total is computed, explain in plain words why a cent
    disappears, and fix it so money is whole cents from the start. Plan first, then OK.
 6. **Green.** Run all the tests again. Everything passes.
-7. **Ship it.** After your OK, `novapay deploy` publishes the new API version. Buy the same cart on your phone: the
-   receipt and the dashboard both say $10.59.
+7. **Ship it.** After your OK, `novapay deploy` (from the repo folder) publishes the new API version and pages. Open
+   the live app (the address from `novapay status`) and buy the same cart on your phone: the receipt and the
+   dashboard both say $10.59.
 8. **Save your work.** The agent commits on a branch and opens a pull request, explaining each Git step.
 
 **Done means:** the one-cent test is in the repo and passes, the fix is live, the receipt and the dashboard agree,

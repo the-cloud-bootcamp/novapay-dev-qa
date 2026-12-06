@@ -30,10 +30,13 @@ entry = next((e for e in pre if e.get("matcher") == "Bash"), None)
 if entry is None:
     entry = {"matcher": "Bash", "hooks": []}
     pre.append(entry)
-if not any(h.get("command") == cmd for h in entry["hooks"]):
-    entry["hooks"].append({"type": "command", "command": cmd})
+# One NovaPay guard at a time: the repo you set up last decides the rules (a read-only track's guard would
+# otherwise block another track's work). Other hooks are kept.
+entry["hooks"] = [h for h in entry["hooks"]
+                  if not ("/novapay-" in h.get("command", "") and h.get("command", "").endswith('/.claude/hooks/guard.py"'))]
+entry["hooks"].append({"type": "command", "command": cmd})
 json.dump(cfg, open(path, "w"), indent=2)
-print("Guard hook added to ~/.claude/settings.json")
+print("Guard hook set in ~/.claude/settings.json (this repo's guard is now the active NovaPay guard)")
 PY
 
 if ! command -v gh >/dev/null 2>&1 && [ ! -x "$HOME/.local/bin/gh" ]; then

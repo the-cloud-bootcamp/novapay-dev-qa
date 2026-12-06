@@ -29,46 +29,49 @@ after installing, open a new terminal or run `export PATH="$HOME/.local/bin:$PAT
 
 ## The commands
 
-The outputs below are examples: your address, account and numbers will differ.
+The outputs below are examples (`<...>` = a message that depends on the module): your address, account and
+numbers will differ.
 
 | Command | What it does | Who runs it |
 |---|---|---|
 | `novapay status` | Is NovaPay running, its address, today's cost, which module is loaded, the legacy server on/off | The agent, any time |
 | `novapay module <N>` | Loads module N's planted problems. Module 1 is already loaded by the Launch Stack. Never deletes your work | The agent, first step of each module (from Module 2) |
-| `novapay fire <event>` | A realistic practice event: `disk-full`, `app-down`, `payout`, `traffic` | The agent, when a lesson asks |
+| `novapay fire <event>` | A realistic practice event: `traffic`, `payout`, `disk-full` (`app-down` arrives in a later module) | The agent, when a lesson asks |
 | `novapay legacy start` / `stop` | Wakes or stops the old payouts server `novapay-payouts-legacy` | The agent |
 | `novapay dev` | (Dev & QA) Runs a local copy of the app from `app/` with an in-memory database on port 8080, for HQ Preview | The agent |
 | `novapay deploy` | (Dev & QA) Packs `app/` and updates the `novapay-api` function and the pages | The agent, after the human's OK |
 | `novapay reset` | Rebuilds the current module from a clean copy | **Only the human**: `! novapay reset` |
 | `novapay destroy` | Deletes everything NovaPay at the end of the bootcamp | **Only the human**: `! novapay destroy` |
 
-The guard hook blocks the agent from running `reset` and `destroy`. If one of them seems needed, explain why and
+The guard hook blocks the agent from running `reset` and `destroy`. In the read-only repos (Architecture &
+Leadership always, Cloud & DevOps in Module 1) it also blocks `legacy`, `fire`, `module` and `deploy`: there the
+human types them with `!` when a lesson asks (for example `! novapay module 2`); `novapay status` always works. If one of them seems needed, explain why and
 let the human type it.
 
 ### `novapay status`
 ```
 You are novapay-agent in account 123456789012, region us-east-1. OK.
-NovaPay:        running
-Address:        https://d1abcd2efgh3.cloudfront.net   (status page: /status)
-Module:         1
-Cost today:     $0.04
-Legacy server:  stopped (starts when needed, stops itself after 30 idle minutes)
+NovaPay: running · Module 1 · Track all
+Address: https://d1abcd2efgh3.cloudfront.net   (buy a coffee: https://d1abcd2efgh3.cloudfront.net/pay)
+Legacy server: stopped (i-0abc123def4567890) · stops itself after 30 idle minutes
+Cost so far ...
+
+Status page (red): https://d1abcd2efgh3.cloudfront.net/status
+  ● Checkout       ...one line per area, with its details...
 ```
 The address is also in the CloudFormation stack's **Outputs** tab.
 
 ### `novapay module 2`
 ```
-Loading Module 2 for your track...
-  + 3 new problems planted
-  = your repo and your earlier work were not touched
-Done. Open the status page to see what changed.
+Loading Module 2 (the payouts server is started if needed; about 1-2 minutes)...
+<what was loaded>
 ```
+Your repo and your earlier work are never touched.
 
 ### `novapay legacy start`
 ```
-Starting novapay-payouts-legacy (t4g.micro)...
-Waiting for SSM (the remote control) ... ready in 58 s.
-Instance: i-0abc123def4567890. It stops itself after 30 idle minutes.
+Waking the payouts server and waiting until it answers (about 60-90 seconds)...
+<the server's state>
 ```
 The legacy server is **off most of the time** to save money. Anything that needs it (SSM commands, the admin page,
 the disk) needs `novapay legacy start` first. Commands sent to a stopped server simply fail.
@@ -76,28 +79,30 @@ the disk) needs `novapay legacy start` first. Commands sent to a stopped server 
 ### `novapay fire <event>`
 ```
 novapay fire disk-full
-Fired: disk-full on novapay-payouts-legacy. Watch the "Legacy server" row on /status (about 1-2 minutes).
+<what was fired> - then watch the "Legacy server" row on /status (about 1-2 minutes)
 ```
 | Event | What happens |
 |---|---|
 | `disk-full` | The legacy server's disk fills up fast |
-| `app-down` | A bad version of the API is published, so checkout starts failing |
+| `app-down` | (later module) A bad version of the API is published, so checkout starts failing |
 | `payout` | Runs the evening payouts job now instead of waiting for 18:00 |
 | `traffic` | A burst of Bean & Bloom customers buying coffee |
 
 ### `novapay dev` (Dev & QA)
+Run it **from the repo folder** (`cd ~/novapay-dev-qa`): it needs `app/api/novapay_api.py`.
 ```
-NovaPay dev server on http://localhost:8080  (in-memory database, 200 sample payments)
-Open it in HQ Preview. Ctrl+C to stop.
+NovaPay (local copy, in-memory database) on http://localhost:8080  ·  Ctrl+C to stop
 ```
-Nothing you do here touches AWS. Run it in the background if you also need the terminal.
+The database starts empty every time. Nothing you do here touches AWS. Run it in the background if you also need
+the terminal.
 
 ### `novapay deploy` (Dev & QA)
+Also from the repo folder.
 ```
-Packing app/ ... 41 files
-Updating Lambda novapay-api ... version 7
-Uploading pages to novapay-web-123456789012 ... done
-Live in about 1 minute: https://d1abcd2efgh3.cloudfront.net
+Publishing the API function novapay-api...
+  novapay-api version 7 is live
+  14 page files published (the CDN refreshes in about a minute)
+Done. Open https://d1abcd2efgh3.cloudfront.net
 ```
 This changes the live app: run the tests first (`python3 -m pytest app/tests`), show the plan and wait for the
 human's OK.
