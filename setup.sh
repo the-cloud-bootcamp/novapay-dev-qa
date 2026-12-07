@@ -1,11 +1,12 @@
 #!/usr/bin/env bash
 # Connects this repo's agents, skills and guard to your HQ session.
 # Why: HQ starts Claude Code in your home folder, and Claude Code reads agents, skills and hooks from the folder it
-# starts in (or from ~/.claude for every session). This script links the repo's files into ~/.claude, so every
+# starts in (or from ~/.claude for every session). This script links the repo's files into Claude Code's user folder (CLAUDE_CONFIG_DIR, else ~/.claude), so every
 # session of your NovaPay team sees them. Run it once after cloning:  bash ~/<this-repo>/setup.sh  then Restart.
 set -euo pipefail
 REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-CL="$HOME/.claude"
+# HQ runs Claude Code with CLAUDE_CONFIG_DIR set (/data/.claude-users/<id>/.claude): ~/.claude is NOT read there
+CL="${CLAUDE_CONFIG_DIR:-$HOME/.claude}"
 mkdir -p "$CL/agents" "$CL/skills" "$HOME/.local/bin"
 
 n=0
