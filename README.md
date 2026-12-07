@@ -90,7 +90,8 @@ You give them the job, they do the work in front of you, and you make the calls.
 1. **Your repo, your agents, the agent's memory.** Clone the repo, read the agent files, let the agent write
    `CLAUDE.md` (how to run, how to test, how to deploy, the money rule).
 2. **Run the app in HQ.** From the repo folder, `cd ~/novapay-dev-qa && novapay dev` starts a local copy of NovaPay
-   with an in-memory database on port 8080 (it starts empty every time). Open it in HQ Preview. Run the tests:
+   with an in-memory database on port 3000 (it starts empty every time; HQ itself uses 8080, so if 3000 is busy it
+   takes the next free port and says which, or choose one with `novapay dev --port 5173`). Open it in HQ Preview. Run the tests:
    `python3 -m pytest app/tests` (5 tests, all green). If it says "No module named pytest", the agent installs it
    once with `pip install --user pytest` (or `uv pip install pytest`).
 3. **Reproduce the bug in HQ Preview.** In the local copy, buy an Oat Milk Latte ($4.85), a Blueberry Muffin ($3.55)

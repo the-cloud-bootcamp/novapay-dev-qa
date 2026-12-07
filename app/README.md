@@ -17,7 +17,7 @@ The house rule: **every amount of money is a whole number of cents** (`1059` = $
 
 | What | Command | What it touches |
 |---|---|---|
-| Run the app in HQ | `cd ~/novapay-dev-qa && novapay dev` → open port 8080 in HQ Preview | Nothing in AWS: an in-memory database that starts empty every time |
+| Run the app in HQ | `cd ~/novapay-dev-qa && novapay dev` → open port 3000 (or the port it prints) in HQ Preview | Nothing in AWS: an in-memory database that starts empty every time |
 | Run the tests | `python3 -m pytest app/tests` | Nothing in AWS |
 | Publish | `novapay deploy` (after the human's OK, tests green first) | Packs `app/` and updates the live `novapay-api` function and the pages |
 

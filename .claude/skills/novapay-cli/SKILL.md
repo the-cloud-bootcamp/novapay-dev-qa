@@ -38,7 +38,7 @@ numbers will differ.
 | `novapay module <N>` | Loads module N's planted problems. Module 1 is already loaded by the Launch Stack. Never deletes your work | The agent, first step of each module (from Module 2) |
 | `novapay fire <event>` | A realistic practice event: `traffic`, `payout`, `disk-full` (`app-down` arrives in a later module) | The agent, when a lesson asks |
 | `novapay legacy start` / `stop` | Wakes or stops the old payouts server `novapay-payouts-legacy` | The agent |
-| `novapay dev` | (Dev & QA) Runs a local copy of the app from `app/` with an in-memory database on port 8080, for HQ Preview | The agent |
+| `novapay dev` | (Dev & QA) Runs a local copy of the app from `app/` with an in-memory database on port 3000 (or the next free one; `--port N` to choose), for HQ Preview | The agent |
 | `novapay deploy` | (Dev & QA) Packs `app/` and updates the `novapay-api` function and the pages | The agent, after the human's OK |
 | `novapay reset` | Rebuilds the current module from a clean copy | **Only the human**: `! novapay reset` |
 | `novapay destroy` | Deletes everything NovaPay at the end of the bootcamp | **Only the human**: `! novapay destroy` |
@@ -91,8 +91,13 @@ novapay fire disk-full
 ### `novapay dev` (Dev & QA)
 Run it **from the repo folder** (`cd ~/novapay-dev-qa`): it needs `app/api/novapay_api.py`.
 ```
-NovaPay (local copy, in-memory database) on http://localhost:8080  ·  Ctrl+C to stop
+NovaPay (local copy, in-memory database) on http://localhost:3000  ·  Ctrl+C to stop
+Open it in HQ: Preview (session header) → port 3000 → Open
 ```
+**Never use port 8080**: HQ's own runtime already listens there on the Cloud Computer ("Address already in use").
+The default is 3000; if it is busy, `novapay dev` takes the next free port and says so
+(`Port 3000 is busy; using 3001 instead.`). Pick one yourself with `novapay dev --port 5173`. HQ Preview opens any
+port from 1024 to 65535: open the port the command printed.
 The database starts empty every time. Nothing you do here touches AWS. Run it in the background if you also need
 the terminal.
 
